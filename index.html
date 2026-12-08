@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>勉強Todoリスト</title>
+<meta name="description" content="その日の勉強タスクを登録して、終わらなかったら翌日に繰り越す、勉強専用のTodoアプリ" />
+<meta name="theme-color" content="#4f46e5" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="勉強Todo" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+<style>
+  :root{
+    --bg:#f4f5fb; --surface:#ffffff; --surface-2:#eceef7;
+    --ink:#1e2235; --ink-2:#4c5468; --ink-3:#7c8499;
+    --line:#d9dcea;
+    --accent:#4f46e5; --accent-dark:#3730a3; --accent-soft:#e6e4fd;
+    --warn:#c2410c; --warn-soft:#fde8dd;
+    --good:#178a4c; --good-soft:#e2f4e8;
+    --radius:16px; --shadow:0 1px 3px rgba(30,34,53,.08),0 4px 14px rgba(30,34,53,.05);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#14161f; --surface:#1e212e; --surface-2:#262a3a;
+      --ink:#eef0f8; --ink-2:#b9bfd2; --ink-3:#8a90a8;
+      --line:#333850; --accent:#8b85f2; --accent-dark:#a5a0f5; --accent-soft:#2c2a55;
+      --warn:#f08a5c; --warn-soft:#3d2418; --good:#4cc38a; --good-soft:#173526;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    line-height:1.55;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:20px 16px 64px}
+  header.app-head{margin:6px 0 16px}
+  header.app-head h1{font-size:22px;font-weight:900;margin:0}
+  header.app-head p{margin:2px 0 0;color:var(--ink-3);font-size:13px}
+  .card{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:16px;margin-top:16px;
+  }
+  .card h2{font-size:15px;font-weight:900;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+  .card .sub{color:var(--ink-3);font-size:12.5px;margin:0 0 12px}
+  .card h2 .tag{
+    font-size:11px;font-weight:700;background:var(--warn-soft);color:var(--warn);
+    border-radius:999px;padding:2px 9px;
+  }
+  .card h2 .tag.today{background:var(--accent-soft);color:var(--accent-dark)}
+
+  /* ---------- timer ---------- */
+  .timer-display{
+    font-size:52px;font-weight:900;text-align:center;letter-spacing:.02em;
+    font-variant-numeric:tabular-nums;line-height:1.15;margin:6px 0 2px;
+  }
+  .timer-display.reached{color:var(--accent)}
+  .timer-msg{text-align:center;font-size:13px;color:var(--ink-2);min-height:20px;margin:0 0 8px}
+  .timer-msg.reached{color:var(--accent-dark);font-weight:700}
+  .timer-controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .btn{
+    border:1.5px solid var(--line);background:var(--surface);color:var(--ink);
+    border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;min-height:44px;padding:8px 18px;
+  }
+  .btn:active{background:var(--surface-2)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:active{background:var(--accent-dark)}
+  .goal-row{
+    display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;
+    font-size:13px;color:var(--ink-2);flex-wrap:wrap;
+  }
+  .goal-row input{
+    width:76px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;
+    font-size:16px;font-weight:700;color:var(--ink);background:var(--surface);outline:none;text-align:center;
+  }
+  .goal-row input:focus{border-color:var(--accent)}
+
+  /* ---------- add ---------- */
+  .add-row{display:flex;gap:8px}
+  .add-row input{
+    flex:1;min-width:0;border:1.5px solid var(--line);border-radius:10px;
+    padding:10px 12px;font-size:16px;color:var(--ink);background:var(--surface);outline:none;
+  }
+  .add-row input:focus{border-color:var(--accent)}
+  .add-row .btn{flex:none}
+
+  /* ---------- tasks ---------- */
+  ul.tasks{list-style:none;margin:0;padding:0}
+  li.task{
+    display:flex;align-items:center;gap:8px;
+    background:var(--surface-2);border-radius:12px;padding:10px 12px;margin-top:8px;
+  }
+  li.task .txt{flex:1;min-width:0;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+  li.task .days{
+    flex:none;font-size:11px;font-weight:700;background:var(--warn-soft);color:var(--warn);
+    border-radius:999px;padding:2px 8px;
+  }
+  .mini-btns{display:flex;flex-direction:column;gap:4px;flex:none}
+  .mini-btns button{
+    border:1px solid var(--line);background:var(--surface);color:var(--ink-2);
+    border-radius:7px;font-size:11px;line-height:1;padding:4px 7px;cursor:pointer;min-height:22px;
+  }
+  .mini-btns button:disabled{opacity:.3;cursor:default}
+  .task-btns{display:flex;gap:6px;flex:none}
+  .done-btn{
+    border:none;background:var(--good);color:#fff;border-radius:9px;
+    font-weight:700;font-size:13px;padding:9px 13px;cursor:pointer;min-height:40px;
+  }
+  .done-btn:active{filter:brightness(.92)}
+  .del-btn{
+    border:1.5px solid var(--line);background:var(--surface);color:var(--ink-3);
+    border-radius:9px;font-size:14px;padding:0 11px;cursor:pointer;min-height:40px;
+  }
+  .empty-note{color:var(--ink-3);font-size:13px;text-align:center;padding:14px 0 6px;margin:0}
+
+  /* ---------- history ---------- */
+  .hist-list{display:flex;flex-direction:column;gap:8px}
+  .hist-item{
+    display:flex;align-items:center;gap:8px;background:var(--surface-2);
+    border-radius:12px;padding:8px 8px 8px 14px;
+  }
+  .hist-item .hname{
+    flex:1;min-width:0;text-align:left;border:none;background:none;color:var(--ink);
+    font-size:14.5px;font-weight:600;cursor:pointer;padding:6px 0;overflow-wrap:anywhere;
+  }
+  .hist-item .hdel{
+    flex:none;border:1.5px solid var(--line);background:var(--surface);color:var(--ink-3);
+    border-radius:8px;font-size:13px;padding:0 10px;cursor:pointer;min-height:36px;
+  }
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:50;
+    background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;
+    display:flex;align-items:center;gap:14px;font-size:14px;font-weight:600;
+    box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:calc(100vw - 32px);
+  }
+  .toast[hidden]{display:none}
+  .toast button{
+    border:none;background:var(--accent);color:#fff;border-radius:8px;
+    font-weight:700;font-size:13.5px;padding:8px 13px;cursor:pointer;flex:none;
+  }
+  .note{font-size:12px;color:var(--ink-3);margin:12px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="app-head">
+    <h1>📚 勉強Todoリスト</h1>
+    <p id="todayLabel"></p>
+  </header>
+
+  <!-- ===== timer ===== -->
+  <section class="card" aria-label="勉強タイマー">
+    <h2>⏱ 勉強タイマー</h2>
+    <div class="timer-display" id="timerDisplay">00:00</div>
+    <p class="timer-msg" id="timerMsg">目標を決めて、気軽にスタート</p>
+    <div class="timer-controls">
+      <button type="button" class="btn primary" id="timerToggle">スタート</button>
+      <button type="button" class="btn" id="timerReset">リセット</button>
+    </div>
+    <div class="goal-row">
+      <label for="goalMin">目標</label>
+      <input type="number" id="goalMin" inputmode="numeric" min="1" step="1" value="15">
+      <span>分（到達しても計測は続きます）</span>
+    </div>
+  </section>
+
+  <!-- ===== add ===== -->
+  <section class="card" aria-label="タスクの追加">
+    <h2>今日やること</h2>
+    <p class="sub">今日のタスクを書いて「追加」。完了を押すと消え、残すと明日に繰り越されます。</p>
+    <div class="add-row">
+      <input type="text" id="taskInput" placeholder="例：英単語 100個" autocomplete="off">
+      <button type="button" class="btn primary" id="addBtn">追加</button>
+    </div>
+  </section>
+
+  <!-- ===== carried ===== -->
+  <section class="card" id="carriedCard" aria-label="繰り越しタスク" hidden>
+    <h2>📌 繰り越し <span class="tag">最優先</span></h2>
+    <p class="sub">前日までに終わらなかったタスクです。今日のタスクより上に固定されます。</p>
+    <ul class="tasks" id="carriedList"></ul>
+  </section>
+
+  <!-- ===== today ===== -->
+  <section class="card" aria-label="今日のタスク">
+    <h2>今日のタスク <span class="tag today" id="todayCount"></span></h2>
+    <ul class="tasks" id="todayList"></ul>
+    <p class="empty-note" id="todayEmpty">まだタスクがありません。上から追加してね。</p>
+  </section>
+
+  <!-- ===== history ===== -->
+  <section class="card" aria-label="タスクの履歴">
+    <h2>履歴</h2>
+    <p class="sub">一度入力したタスクが残ります。タップすると今日のリストにすぐ追加されます。</p>
+    <div class="hist-list" id="histList"></div>
+    <p class="empty-note" id="histEmpty">まだ履歴がありません。タスクを追加すると、ここに残ります。</p>
+  </section>
+
+  <!-- ===== trash ===== -->
+  <section class="card" id="trashCard" aria-label="削除したタスク" hidden>
+    <h2>削除したタスク</h2>
+    <p class="sub">間違えて消したタスクは、ここからいつでも戻せます。</p>
+    <div class="hist-list" id="trashList"></div>
+  </section>
+
+  <p class="note">データはこの端末の中だけに保存されます。ブラウザのデータを消すとタスクも消えるので注意してね。</p>
+</div>
+
+<div class="toast" id="undoToast" hidden>
+  <span id="undoMsg">完了しました</span>
+  <button type="button" id="undoBtn">元に戻す</button>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var KEY = 'study-todo-v1';
+  function $(id){ return document.getElementById(id); }
+
+  /* ---------- dates ---------- */
+  function dateStr(d){
+    var m = d.getMonth() + 1, day = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+  }
+  function todayStr(){ return dateStr(new Date()); }
+  function daysBetween(fromStr, toStr){
+    var a = fromStr.split('-'), b = toStr.split('-');
+    var da = Date.UTC(+a[0], +a[1] - 1, +a[2]);
+    var db = Date.UTC(+b[0], +b[1] - 1, +b[2]);
+    return Math.round((db - da) / 86400000);
+  }
+  function dayCount(createdStr, today){
+    return daysBetween(createdStr, today) + 1; /* 登録した日が1日目 */
+  }
+
+  /* ---------- state ---------- */
+  var state = { tasks: [], history: [], trash: [], timer: { acc: 0, startAt: null, goalMin: 15, notified: false } };
+  try {
+    var raw = localStorage.getItem(KEY);
+    if(raw){
+      var parsed = JSON.parse(raw);
+      if(parsed && Array.isArray(parsed.tasks)) state.tasks = parsed.tasks;
+      if(parsed && Array.isArray(parsed.history)) state.history = parsed.history;
+      if(parsed && Array.isArray(parsed.trash)) state.trash = parsed.trash;
+      if(parsed && parsed.timer) state.timer = parsed.timer;
+    }
+  } catch(e){}
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
+  }
+  var orderSeq = 1;
+  state.tasks.forEach(function(t){ if(t.order >= orderSeq) orderSeq = t.order + 1; });
+
+  /* ---------- tasks ---------- */
+  function groups(){
+    var t = todayStr();
+    var carried = [], today = [];
+    state.tasks.forEach(function(task){
+      if(daysBetween(task.created, t) >= 1) carried.push(task); else today.push(task);
+    });
+    carried.sort(function(a, b){
+      if(a.created !== b.created) return a.created < b.created ? -1 : 1; /* 古い順 */
+      return a.order - b.order;
+    });
+    today.sort(function(a, b){ return a.order - b.order; });
+    return { carried: carried, today: today };
+  }
+
+  function touchHistory(text){
+    state.history = state.history.filter(function(h){ return h !== text; });
+    state.history.unshift(text);
+    if(state.history.length > 30) state.history.length = 30;
+  }
+
+  function addTask(text){
+    text = (text || '').trim();
+    if(!text) return false;
+    state.tasks.push({
+      id: 't' + Date.now() + Math.floor(Math.random() * 1000),
+      text: text,
+      created: todayStr(),
+      order: orderSeq++
+    });
+    touchHistory(text);
+    save();
+    render();
+    return true;
+  }
+
+  var undoTask = null, undoKind = null, undoTimer = null;
+  function showUndo(msg){
+    $('undoMsg').textContent = msg;
+    $('undoToast').hidden = false;
+    if(undoTimer) clearTimeout(undoTimer);
+    undoTimer = setTimeout(function(){ $('undoToast').hidden = true; undoTask = null; undoKind = null; }, 5000);
+  }
+  function completeTask(id){
+    var idx = -1;
+    state.tasks.forEach(function(t, i){ if(t.id === id) idx = i; });
+    if(idx < 0) return;
+    undoTask = state.tasks[idx];
+    undoKind = 'complete';
+    state.tasks.splice(idx, 1);
+    save();
+    render();
+    showUndo('完了しました');
+  }
+  function deleteTask(id){
+    var idx = -1;
+    state.tasks.forEach(function(t, i){ if(t.id === id) idx = i; });
+    if(idx < 0) return;
+    undoTask = state.tasks[idx];
+    undoKind = 'delete';
+    state.tasks.splice(idx, 1);
+    state.trash.unshift(undoTask);
+    if(state.trash.length > 20) state.trash.length = 20;
+    save();
+    render();
+    showUndo('削除しました');
+  }
+  function restoreTask(id){
+    var idx = -1;
+    state.trash.forEach(function(t, i){ if(t.id === id) idx = i; });
+    if(idx < 0) return;
+    state.tasks.push(state.trash[idx]);
+    state.trash.splice(idx, 1);
+    save();
+    render();
+  }
+  function purgeTask(id){
+    state.trash = state.trash.filter(function(t){ return t.id !== id; });
+    save();
+    render();
+  }
+  function moveTask(id, dir){
+    var g = groups();
+    var all = g.carried.concat(g.today);
+    var task = null;
+    state.tasks.forEach(function(t){ if(t.id === id) task = t; });
+    if(!task) return;
+    var group = daysBetween(task.created, todayStr()) >= 1 ? g.carried : g.today;
+    var i = group.indexOf(task);
+    var j = i + dir;
+    if(i < 0 || j < 0 || j >= group.length) return;
+    var tmp = group[i].order; group[i].order = group[j].order; group[j].order = tmp;
+    save();
+    render();
+  }
+
+  function taskEl(task, group, idx, groupLen){
+    var li = document.createElement('li');
+    li.className = 'task';
+    var txt = document.createElement('span');
+    txt.className = 'txt';
+    txt.textContent = task.text;
+    li.appendChild(txt);
+    if(group === 'carried'){
+      var days = document.createElement('span');
+      days.className = 'days';
+      days.textContent = dayCount(task.created, todayStr()) + '日目';
+      li.appendChild(days);
+    }
+    var mini = document.createElement('div');
+    mini.className = 'mini-btns';
+    var up = document.createElement('button');
+    up.type = 'button'; up.textContent = '▲'; up.disabled = idx === 0;
+    up.setAttribute('aria-label', '上へ');
+    up.addEventListener('click', function(){ moveTask(task.id, -1); });
+    var down = document.createElement('button');
+    down.type = 'button'; down.textContent = '▼'; down.disabled = idx === groupLen - 1;
+    down.setAttribute('aria-label', '下へ');
+    down.addEventListener('click', function(){ moveTask(task.id, 1); });
+    mini.appendChild(up); mini.appendChild(down);
+    li.appendChild(mini);
+    var btns = document.createElement('div');
+    btns.className = 'task-btns';
+    var done = document.createElement('button');
+    done.type = 'button'; done.className = 'done-btn'; done.textContent = '完了';
+    done.addEventListener('click', function(){ completeTask(task.id); });
+    var del = document.createElement('button');
+    del.type = 'button'; del.className = 'del-btn'; del.textContent = '✕';
+    del.setAttribute('aria-label', '削除');
+    del.addEventListener('click', function(){ deleteTask(task.id); });
+    btns.appendChild(done); btns.appendChild(del);
+    li.appendChild(btns);
+    return li;
+  }
+
+  function render(){
+    var g = groups();
+    var now = new Date();
+    var week = ['日','月','火','水','木','金','土'][now.getDay()];
+    $('todayLabel').textContent = (now.getMonth() + 1) + '月' + now.getDate() + '日（' + week + '）の勉強リスト';
+
+    $('carriedCard').hidden = g.carried.length === 0;
+    var cl = $('carriedList');
+    cl.innerHTML = '';
+    g.carried.forEach(function(t, i){ cl.appendChild(taskEl(t, 'carried', i, g.carried.length)); });
+
+    var tl = $('todayList');
+    tl.innerHTML = '';
+    g.today.forEach(function(t, i){ tl.appendChild(taskEl(t, 'today', i, g.today.length)); });
+    $('todayEmpty').style.display = g.today.length ? 'none' : '';
+    $('todayCount').textContent = g.today.length ? g.today.length + '件' : '';
+
+    var hl = $('histList');
+    hl.innerHTML = '';
+    state.history.forEach(function(h){
+      var item = document.createElement('div');
+      item.className = 'hist-item';
+      var name = document.createElement('button');
+      name.type = 'button'; name.className = 'hname'; name.textContent = h;
+      name.addEventListener('click', function(){
+        addTask(h);
+        $('taskInput').value = '';
+      });
+      var del = document.createElement('button');
+      del.type = 'button'; del.className = 'hdel'; del.textContent = '✕';
+      del.setAttribute('aria-label', '履歴から削除');
+      del.addEventListener('click', function(){
+        state.history = state.history.filter(function(x){ return x !== h; });
+        save();
+        render();
+      });
+      item.appendChild(name); item.appendChild(del);
+      hl.appendChild(item);
+    });
+    $('histEmpty').style.display = state.history.length ? 'none' : '';
+
+    $('trashCard').hidden = state.trash.length === 0;
+    var trl = $('trashList');
+    trl.innerHTML = '';
+    state.trash.forEach(function(t){
+      var item = document.createElement('div');
+      item.className = 'hist-item';
+      var name = document.createElement('span');
+      name.className = 'hname';
+      name.textContent = t.text;
+      var back = document.createElement('button');
+      back.type = 'button'; back.className = 'hdel'; back.textContent = '戻す';
+      back.addEventListener('click', function(){ restoreTask(t.id); });
+      var purge = document.createElement('button');
+      purge.type = 'button'; purge.className = 'hdel'; purge.textContent = '✕';
+      purge.setAttribute('aria-label', '完全に削除');
+      purge.addEventListener('click', function(){ purgeTask(t.id); });
+      item.appendChild(name); item.appendChild(back); item.appendChild(purge);
+      trl.appendChild(item);
+    });
+  }
+
+  $('addBtn').addEventListener('click', function(){
+    if(addTask($('taskInput').value)) $('taskInput').value = '';
+    $('taskInput').focus();
+  });
+  $('taskInput').addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){
+      if(addTask($('taskInput').value)) $('taskInput').value = '';
+    }
+  });
+  $('undoBtn').addEventListener('click', function(){
+    if(undoTask){
+      if(undoKind === 'delete'){
+        state.trash = state.trash.filter(function(t){ return t.id !== undoTask.id; });
+      }
+      state.tasks.push(undoTask);
+      undoTask = null;
+      undoKind = null;
+      save();
+      render();
+    }
+    $('undoToast').hidden = true;
+    if(undoTimer) clearTimeout(undoTimer);
+  });
+
+  /* ---------- timer ---------- */
+  var T = state.timer;
+  function elapsed(){
+    var s = T.acc;
+    if(T.startAt) s += (Date.now() - T.startAt) / 1000;
+    return s;
+  }
+  function fmtTime(sec){
+    sec = Math.floor(sec);
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    function p(n){ return (n < 10 ? '0' : '') + n; }
+    return h > 0 ? h + ':' + p(m) + ':' + p(s) : p(m) + ':' + p(s);
+  }
+  function renderTimer(){
+    var el = elapsed();
+    var goalSec = (T.goalMin || 15) * 60;
+    var disp = $('timerDisplay');
+    disp.textContent = fmtTime(el);
+    var reached = el >= goalSec;
+    disp.classList.toggle('reached', reached);
+    var msg = $('timerMsg');
+    msg.classList.toggle('reached', reached);
+    if(reached) msg.textContent = '🎉 目標の' + T.goalMin + '分に到達！そのまま継続中';
+    else if(T.startAt) msg.textContent = '計測中… 目標まであと ' + fmtTime(goalSec - el);
+    else if(el > 0) msg.textContent = '一時停止中（合計 ' + fmtTime(el) + '）';
+    else msg.textContent = '目標を決めて、気軽にスタート';
+    $('timerToggle').textContent = T.startAt ? '一時停止' : (el > 0 ? '再開' : 'スタート');
+    if(reached && !T.notified){
+      T.notified = true;
+      save();
+      if(navigator.vibrate) navigator.vibrate(200);
+    }
+  }
+  $('timerToggle').addEventListener('click', function(){
+    if(T.startAt){
+      T.acc = elapsed();
+      T.startAt = null;
+    } else {
+      T.startAt = Date.now();
+    }
+    save();
+    renderTimer();
+  });
+  $('timerReset').addEventListener('click', function(){
+    T.acc = 0; T.startAt = null; T.notified = false;
+    save();
+    renderTimer();
+  });
+  $('goalMin').addEventListener('change', function(){
+    var v = parseInt($('goalMin').value, 10);
+    if(isNaN(v) || v < 1) v = 15;
+    T.goalMin = v;
+    $('goalMin').value = v;
+    if(elapsed() < v * 60) T.notified = false;
+    save();
+    renderTimer();
+  });
+  $('goalMin').value = T.goalMin || 15;
+  setInterval(renderTimer, 250);
+
+  render();
+  renderTimer();
+})();
+</script>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('./sw.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
