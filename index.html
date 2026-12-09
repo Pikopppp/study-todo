@@ -99,6 +99,10 @@
   ul.done-list li.task{opacity:.55}
   ul.done-list li.task .txt{text-decoration:line-through}
   ul.done-list .check{color:var(--accent);font-weight:700;margin-right:2px}
+  ul.done-list .hdel{
+    flex:none;border:1.5px solid var(--line);background:var(--surface);color:var(--ink-3);
+    border-radius:8px;font-size:13px;padding:0 10px;cursor:pointer;min-height:36px;
+  }
   li.task .days{
     flex:none;font-size:11px;font-weight:700;background:var(--warn-soft);color:var(--warn);
     border-radius:999px;padding:2px 8px;
@@ -443,7 +447,15 @@
       var txt = document.createElement('span');
       txt.className = 'txt';
       txt.textContent = d.text;
-      li.appendChild(chk); li.appendChild(txt);
+      var del = document.createElement('button');
+      del.type = 'button'; del.className = 'hdel'; del.textContent = '✕';
+      del.setAttribute('aria-label', '今日やったことから消す');
+      del.addEventListener('click', function(){
+        state.doneToday.items = state.doneToday.items.filter(function(x){ return x.id !== d.id; });
+        save();
+        render();
+      });
+      li.appendChild(chk); li.appendChild(txt); li.appendChild(del);
       dl.appendChild(li);
     });
     $('doneCount').textContent = state.doneToday.items.length ? state.doneToday.items.length + '件' : '';
