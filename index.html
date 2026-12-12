@@ -188,17 +188,6 @@
     </div>
   </section>
 
-  <!-- ===== daily ===== -->
-  <section class="card" aria-label="毎日の定番タスク">
-    <h2>🔁 毎日の定番</h2>
-    <p class="sub">ここに入れたタスクは、毎日その日のリストに自動で入ります。今日の分もすぐ追加されます。</p>
-    <div class="add-row">
-      <input type="text" id="dailyInput" placeholder="例：英単語 100個" autocomplete="off">
-      <button type="button" class="btn primary" id="dailyAddBtn">定番に追加</button>
-    </div>
-    <div class="hist-list" id="dailyList" style="margin-top:12px"></div>
-    <p class="empty-note" id="dailyEmpty">まだ定番がありません。毎日やることを入れてね。</p>
-  </section>
 
   <!-- ===== carried ===== -->
   <section class="card" id="carriedCard" aria-label="繰り越しタスク" hidden>
@@ -212,6 +201,18 @@
     <h2>今日のタスク <span class="tag today" id="todayCount"></span></h2>
     <ul class="tasks" id="todayList"></ul>
     <p class="empty-note" id="todayEmpty">まだタスクがありません。上から追加してね。</p>
+  </section>
+
+  <!-- ===== daily ===== -->
+  <section class="card" aria-label="毎日の定番タスク">
+    <h2>🔁 毎日の定番</h2>
+    <p class="sub">ここに入れたタスクは、毎日その日のリストに自動で入ります。今日の分もすぐ追加されます。</p>
+    <div class="add-row">
+      <input type="text" id="dailyInput" placeholder="例：英単語 100個" autocomplete="off">
+      <button type="button" class="btn primary" id="dailyAddBtn">定番に追加</button>
+    </div>
+    <div class="hist-list" id="dailyList" style="margin-top:12px"></div>
+    <p class="empty-note" id="dailyEmpty">まだ定番がありません。毎日やることを入れてね。</p>
   </section>
 
   <!-- ===== done today ===== -->
