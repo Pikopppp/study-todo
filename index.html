@@ -188,6 +188,18 @@
     </div>
   </section>
 
+  <!-- ===== daily ===== -->
+  <section class="card" aria-label="毎日の定番タスク">
+    <h2>🔁 毎日の定番</h2>
+    <p class="sub">ここに入れたタスクは、毎日その日のリストに自動で入ります。今日の分もすぐ追加されます。</p>
+    <div class="add-row">
+      <input type="text" id="dailyInput" placeholder="例：英単語 100個" autocomplete="off">
+      <button type="button" class="btn primary" id="dailyAddBtn">定番に追加</button>
+    </div>
+    <div class="hist-list" id="dailyList" style="margin-top:12px"></div>
+    <p class="empty-note" id="dailyEmpty">まだ定番がありません。毎日やることを入れてね。</p>
+  </section>
+
   <!-- ===== carried ===== -->
   <section class="card" id="carriedCard" aria-label="繰り越しタスク" hidden>
     <h2>📌 繰り越し <span class="tag">最優先</span></h2>
@@ -255,7 +267,7 @@
   }
 
   /* ---------- state ---------- */
-  var state = { tasks: [], history: [], trash: [], doneToday: { date: '', items: [] }, timer: { acc: 0, startAt: null, goalMin: 15, notified: false } };
+  var state = { tasks: [], history: [], trash: [], daily: [], dailyApplied: '', doneToday: { date: '', items: [] }, timer: { acc: 0, startAt: null, goalMin: 15, notified: false } };
   try {
     var raw = localStorage.getItem(KEY);
     if(raw){
@@ -263,6 +275,8 @@
       if(parsed && Array.isArray(parsed.tasks)) state.tasks = parsed.tasks;
       if(parsed && Array.isArray(parsed.history)) state.history = parsed.history;
       if(parsed && Array.isArray(parsed.trash)) state.trash = parsed.trash;
+      if(parsed && Array.isArray(parsed.daily)) state.daily = parsed.daily;
+      if(parsed && typeof parsed.dailyApplied === 'string') state.dailyApplied = parsed.dailyApplied;
       if(parsed && parsed.doneToday && Array.isArray(parsed.doneToday.items)) state.doneToday = parsed.doneToday;
       if(parsed && parsed.timer) state.timer = parsed.timer;
     }
@@ -311,6 +325,47 @@
       order: orderSeq++
     });
     touchHistory(text);
+    save();
+    render();
+    return true;
+  }
+
+  function taskExists(text){
+    var found = false;
+    state.tasks.forEach(function(t){ if(t.text === text) found = true; });
+    rollDone();
+    state.doneToday.items.forEach(function(d){ if(d.text === text) found = true; });
+    return found;
+  }
+  function applyDaily(){
+    var t = todayStr();
+    if(state.dailyApplied === t) return;
+    state.dailyApplied = t;
+    state.daily.forEach(function(text){
+      if(!taskExists(text)){
+        state.tasks.push({
+          id: 't' + Date.now() + Math.floor(Math.random() * 100000),
+          text: text,
+          created: t,
+          order: orderSeq++
+        });
+      }
+    });
+    save();
+  }
+  function addDaily(text){
+    text = (text || '').trim();
+    if(!text) return false;
+    if(state.daily.indexOf(text) < 0) state.daily.push(text);
+    touchHistory(text);
+    if(!taskExists(text)){
+      state.tasks.push({
+        id: 't' + Date.now() + Math.floor(Math.random() * 100000),
+        text: text,
+        created: todayStr(),
+        order: orderSeq++
+      });
+    }
     save();
     render();
     return true;
@@ -460,6 +515,27 @@
     });
     $('doneCount').textContent = state.doneToday.items.length ? state.doneToday.items.length + '件' : '';
 
+    var dyl = $('dailyList');
+    dyl.innerHTML = '';
+    state.daily.forEach(function(h){
+      var item = document.createElement('div');
+      item.className = 'hist-item';
+      var name = document.createElement('span');
+      name.className = 'hname';
+      name.textContent = h;
+      var del = document.createElement('button');
+      del.type = 'button'; del.className = 'hdel'; del.textContent = '✕';
+      del.setAttribute('aria-label', '定番から削除');
+      del.addEventListener('click', function(){
+        state.daily = state.daily.filter(function(x){ return x !== h; });
+        save();
+        render();
+      });
+      item.appendChild(name); item.appendChild(del);
+      dyl.appendChild(item);
+    });
+    $('dailyEmpty').style.display = state.daily.length ? 'none' : '';
+
     var hl = $('histList');
     hl.innerHTML = '';
     state.history.forEach(function(h){
@@ -512,6 +588,15 @@
   $('taskInput').addEventListener('keydown', function(e){
     if(e.key === 'Enter'){
       if(addTask($('taskInput').value)) $('taskInput').value = '';
+    }
+  });
+  $('dailyAddBtn').addEventListener('click', function(){
+    if(addDaily($('dailyInput').value)) $('dailyInput').value = '';
+    $('dailyInput').focus();
+  });
+  $('dailyInput').addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){
+      if(addDaily($('dailyInput').value)) $('dailyInput').value = '';
     }
   });
   $('undoBtn').addEventListener('click', function(){
@@ -592,6 +677,7 @@
   $('goalMin').value = T.goalMin || 15;
   setInterval(renderTimer, 250);
 
+  applyDaily();
   render();
   renderTimer();
 })();
