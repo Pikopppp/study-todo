@@ -206,7 +206,7 @@
   <!-- ===== daily ===== -->
   <section class="card" aria-label="毎日の定番タスク">
     <h2>🔁 毎日の定番</h2>
-    <p class="sub">ここに入れたタスクは、毎日その日のリストに自動で入ります。今日の分もすぐ追加されます。</p>
+    <p class="sub">ここに入れたタスクは、毎日その日のリストに自動で入ります。名前をタップすると、今日のリストにもすぐ追加されます。</p>
     <div class="add-row">
       <input type="text" id="dailyInput" placeholder="例：英単語 100個" autocomplete="off">
       <button type="button" class="btn primary" id="dailyAddBtn">定番に追加</button>
@@ -225,7 +225,7 @@
   <!-- ===== history ===== -->
   <section class="card" aria-label="タスクの履歴">
     <h2>履歴</h2>
-    <p class="sub">一度入力したタスクが残ります。タップすると今日のリストにすぐ追加されます。</p>
+    <p class="sub">一度入力したタスクが残ります。タップすると今日のリストに、「🔁 定番」を押すと毎日の定番に追加されます。</p>
     <div class="hist-list" id="histList"></div>
     <p class="empty-note" id="histEmpty">まだ履歴がありません。タスクを追加すると、ここに残ります。</p>
   </section>
@@ -521,9 +521,25 @@
     state.daily.forEach(function(h){
       var item = document.createElement('div');
       item.className = 'hist-item';
-      var name = document.createElement('span');
+      var name = document.createElement('button');
+      name.type = 'button';
       name.className = 'hname';
       name.textContent = h;
+      name.setAttribute('aria-label', '今日のリストに追加');
+      name.addEventListener('click', function(){
+        var exists = false;
+        state.tasks.forEach(function(task){ if(task.text === h) exists = true; });
+        if(!exists){
+          state.tasks.push({
+            id: 't' + Date.now() + Math.floor(Math.random() * 100000),
+            text: h,
+            created: todayStr(),
+            order: orderSeq++
+          });
+          save();
+          render();
+        }
+      });
       var del = document.createElement('button');
       del.type = 'button'; del.className = 'hdel'; del.textContent = '✕';
       del.setAttribute('aria-label', '定番から削除');
@@ -548,6 +564,15 @@
         addTask(h);
         $('taskInput').value = '';
       });
+      var dailyBtn = document.createElement('button');
+      dailyBtn.type = 'button'; dailyBtn.className = 'hdel';
+      var isDaily = state.daily.indexOf(h) >= 0;
+      dailyBtn.textContent = isDaily ? '🔁 定番済み' : '🔁 定番';
+      dailyBtn.disabled = isDaily;
+      dailyBtn.setAttribute('aria-label', '毎日の定番に追加');
+      dailyBtn.addEventListener('click', function(){
+        addDaily(h);
+      });
       var del = document.createElement('button');
       del.type = 'button'; del.className = 'hdel'; del.textContent = '✕';
       del.setAttribute('aria-label', '履歴から削除');
@@ -556,7 +581,7 @@
         save();
         render();
       });
-      item.appendChild(name); item.appendChild(del);
+      item.appendChild(name); item.appendChild(dailyBtn); item.appendChild(del);
       hl.appendChild(item);
     });
     $('histEmpty').style.display = state.history.length ? 'none' : '';
